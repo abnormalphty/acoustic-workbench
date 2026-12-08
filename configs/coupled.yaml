@@ -1,0 +1,119 @@
+room:
+  size:
+  - 1.6
+  - 1.2
+  - 1.1
+  walls:
+    left:
+      kind: rigid
+      z_re: 413.0
+      z_im: 0.0
+      alpha: 0.12
+    right:
+      kind: rigid
+      z_re: 413.0
+      z_im: 0.0
+      alpha: 0.12
+    front:
+      kind: rigid
+      z_re: 413.0
+      z_im: 0.0
+      alpha: 0.12
+    back:
+      kind: rigid
+      z_re: 413.0
+      z_im: 0.0
+      alpha: 0.12
+    bottom:
+      kind: rigid
+      z_re: 413.0
+      z_im: 0.0
+      alpha: 0.12
+    top:
+      kind: rigid
+      z_re: 413.0
+      z_im: 0.0
+      alpha: 0.12
+air:
+  mode: temperature
+  temperature: 20.0
+  c: 343.2
+  rho: 1.204
+  alpha0: 0.018
+  alpha1: 0.006
+tube:
+  enabled: true
+  start:
+  - 0.57
+  - 0.61
+  - 0.52
+  yaw: 0.0
+  pitch: 0.0
+  radius: 0.063
+  length: 0.72
+  thickness: 0.004
+  start_bc:
+    kind: open
+    z_re: 413.0
+    z_im: 0.0
+    alpha: 0.12
+  end_bc:
+    kind: rigid
+    z_re: 413.0
+    z_im: 0.0
+    alpha: 0.12
+  wall_bc:
+    kind: rigid
+    z_re: 413.0
+    z_im: 0.0
+    alpha: 0.12
+speaker:
+  center:
+  - 0.3
+  - 0.59
+  - 0.5
+  yaw: 0.0
+  pitch: 0.0
+  auto_aim: true
+  aim_end: start
+  body: cylinder
+  depth: 0.13
+  width: 0.18
+  height: 0.18
+  radius: 0.068
+  velocity: 0.01
+mic:
+  model: point
+  position:
+  - 1.18
+  - 0.61
+  - 0.52
+  yaw: 180.0
+  pitch: 0.0
+  radius: 0.014
+  length: 0.065
+  mount: free
+  face_bc:
+    kind: rigid
+    z_re: 413.0
+    z_im: 0.0
+    alpha: 0.12
+references:
+- - 0.35
+  - 0.89
+  - 0.6
+mesh:
+  preset: preview
+  order: 1
+  solver: direct
+study:
+  start: 72.0
+  stop: 208.0
+  count: 29
+  frequency: 111.0
+  sweep_parameter: room.absorption
+  sweep_values:
+  - 0.35
+  - 0.7
+  - 0.99
+  field_resolution: 1

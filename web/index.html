@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#10243b">
+  <link rel="icon" href="data:,">
+  <title>声学工作台 · 三维有限元</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/"}}</script>
+  <script src="/vendor/plotly.min.js" defer></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>声学工作台<small>三维有限元</small></span></div>
+    <div class="toolbar">
+      <button id="yaml-import" title="导入模型配置">导入 YAML</button>
+      <button id="yaml-export" title="导出当前模型配置">导出 YAML</button>
+      <input type="file" id="yaml-file" accept=".yaml,.yml,text/yaml" hidden>
+      <span class="toolbar-separator"></span>
+      <button data-job="mesh" class="needs-config">生成网格</button>
+      <button data-job="field" class="needs-config">单频声场</button>
+      <button data-job="sweep" class="primary needs-config"><span aria-hidden="true">▶</span> 开始扫频</button>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" role="status" hidden></div>
+  <main class="workspace">
+    <aside class="navigator" aria-label="模型开发器">
+      <header class="pane-header"><h2>模型开发器</h2><div class="pane-description">频域研究</div></header>
+      <nav class="tree" id="model-tree">
+        <details open><summary><span class="tree-symbol geometry-symbol">◇</span>几何</summary>
+          <button data-panel="room">矩形房间</button><button data-panel="tube" class="active">圆柱谐振管</button><button data-panel="speaker">扬声器</button><button data-panel="mic">麦克风</button><button data-panel="references">参考探针</button>
+        </details>
+        <details><summary><span class="tree-symbol physics-symbol">≈</span>空气与物性</summary><button data-panel="air">空气参数</button></details>
+        <details><summary><span class="tree-symbol boundaries-symbol">◫</span>边界条件</summary><button data-panel="walls">房间六面</button><button data-panel="tube-boundary">管端与管壁</button><button data-panel="mic-boundary">感声面</button></details>
+        <details><summary><span class="tree-symbol mesh-symbol">△</span>网格</summary><button data-panel="mesh">网格与求解器</button></details>
+        <details open><summary><span class="tree-symbol study-symbol">⌁</span>研究</summary><button data-panel="study">频域与扫频</button><button data-panel="compare">耦合对照</button><button data-panel="sensitivity">参数敏感度</button></details>
+        <details><summary><span class="tree-symbol results-symbol">◩</span>后处理</summary><button data-panel="display">三维声场显示</button><button data-panel="exports">导出结果</button></details>
+      </nav>
+      <div class="navbottom">
+        <div class="estimate-card">
+          <div class="estimate-label"><span>规模估算</span><span id="estimate-preset">—</span></div>
+          <strong id="estimate-dof">—</strong>
+          <div id="estimate-detail">修改模型后自动估算</div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="mainstage" aria-label="模型与结果">
+      <section class="scene-card">
+        <header class="scene-header">
+          <div class="scene-heading"><h1 id="view-title">三维模型</h1><span id="view-context">几何预览</span></div>
+          <div class="view-tabs" role="group" aria-label="视口模式">
+            <button data-mode="geometry" aria-pressed="true">几何</button><button data-mode="mesh" aria-pressed="false">网格</button><button data-mode="field" aria-pressed="false">声场</button><button data-mode="charts" aria-pressed="false">曲线</button>
+          </div>
+        </header>
+        <div id="scene-wrap" class="scene-wrap">
+          <div id="viewport" aria-label="可旋转的三维声学模型"></div>
+          <div class="scene-top-overlay">
+            <div id="geometry-key" class="geometry-key"><span><i class="dot tube"></i>谐振管</span><span><i class="dot speaker"></i>扬声器</span><span><i class="dot mic"></i>麦克风</span><span><i class="dot probe"></i>参考探针</span></div>
+            <div id="view-buttons" class="view-buttons" role="group" aria-label="标准视角">
+              <button data-camera="iso" title="重置等轴测视图">等轴测</button><button data-camera="xy" title="沿 Z 轴查看 XY 平面">XY</button><button data-camera="xz" title="沿 Y 轴查看 XZ 平面">XZ</button><button data-camera="yz" title="沿 X 轴查看 YZ 平面">YZ</button>
+            </div>
+          </div>
+          <div id="legend" class="legend" hidden aria-label="声场色标"><strong id="legend-title"></strong><div id="legend-bar"></div><div id="legend-ticks"></div></div>
+          <div id="scene-empty" class="scene-empty" hidden></div>
+          <div class="scene-foot"><div id="axes-badge" aria-label="三维坐标轴"></div><span class="scene-hint">旋转 · 左键　　平移 · 右键　　缩放 · 滚轮</span><span id="scene-metric"></span></div>
+        </div>
+        <div id="chart-view-mount" hidden></div>
+        <div id="taskbar" class="taskbar"><span class="task-dot"></span><span id="task-message" role="status">正在连接本地求解器</span><progress id="task-progress" max="1" value="0" hidden></progress><button id="cancel" hidden>取消任务</button></div>
+      </section>
+
+      <section class="chart-card" id="chart-card">
+        <header class="chart-header">
+          <div class="chart-tabs" role="group" aria-label="图表类型">
+            <button data-chart="frf" class="active">扫频响应</button><button data-chart="axis">管轴声压</button><button data-chart="table">对比结果</button>
+          </div>
+          <div class="chart-tools">
+            <label id="chart-metric-label"><span class="sr-only">响应量</span><select id="chart-metric"><option value="spl">SPL（dB）</option><option value="pa">声压（Pa）</option><option value="phase">相位（°）</option><option value="transfer">管 / 房（dB）</option><option value="transfer-phase">管 / 房相位（°）</option></select></label>
+            <button id="export-csv" title="导出扫频结果" disabled>CSV</button>
+          </div>
+        </header>
+        <div id="chart-content"><div id="plot" role="img" aria-label="声学频率响应和管轴声压图"></div><div id="chart-empty" class="chart-empty">扫频计算后显示频率响应</div><div id="results-table" hidden></div></div>
+        <footer class="chart-footer"><label><input id="room-modes" type="checkbox" checked> 房间模态</label><label><input id="tube-modes" type="checkbox" checked> 管模态</label><span id="chart-hint">点击频响数据点计算该频率的三维声场</span></footer>
+      </section>
+    </section>
+
+    <aside class="inspector" aria-label="设置">
+      <header class="pane-header"><h2 id="panel-title">圆柱谐振管</h2><div id="panel-subtitle" class="pane-description">几何设置</div></header>
+      <div id="panel-content" class="panel-content"></div>
+      <footer class="inspector-footer"><span id="panel-status"></span><button id="show-display" hidden>声场显示设置</button></footer>
+    </aside>
+  </main>
+  <footer class="statusbar"><span id="connection"><i></i>正在连接</span><span id="status-study">三维频域 · Helmholtz 方程</span><span>SI 单位 · e<sup>iωt</sup></span></footer>
+</body>
+</html>
